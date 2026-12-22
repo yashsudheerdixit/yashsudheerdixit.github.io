@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    scroll-padding-top: 4.5rem;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+.card-surface {
+  @apply rounded-xl border border-slate-200 bg-slate-50/70 transition-colors duration-200 hover:border-slate-300 dark:border-[#1F2630] dark:bg-[#12161C] dark:hover:border-[#38BDF8]/45;
+}
+
+.pill-link {
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-[#38BDF8] hover:text-[#0284C7] dark:border-[#1F2630] dark:bg-[#0B0D10] dark:text-[#E6EDF3] dark:hover:border-[#38BDF8]/60 dark:hover:text-[#38BDF8];
+}
