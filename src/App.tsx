@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   ADDITIONAL_REPOS,
   CREDENTIALS,
@@ -25,17 +25,59 @@ import {
 
 export function App() {
   const [dark, setDark] = useState(true);
+  const [themePop, setThemePop] = useState(false);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('All');
   const [copied, setCopied] = useState(false);
+  const [pillStyle, setPillStyle] = useState({ width: 0, x: 0 });
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains('dark');
     setDark(isDark);
   }, []);
 
+  useEffect(() => {
+    const updatePill = () => {
+      const btn = tabRefs.current[activeTab];
+      if (!btn) return;
+      setPillStyle({ width: btn.offsetWidth, x: btn.offsetLeft });
+    };
+    updatePill();
+    window.addEventListener('resize', updatePill);
+    return () => window.removeEventListener('resize', updatePill);
+  }, [activeTab]);
+
+  const handleMagneticMove = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left - rect.width / 2) * 0.18;
+    const y = (e.clientY - rect.top - rect.height / 2) * 0.18;
+    e.currentTarget.style.setProperty('--mx', `${x.toFixed(1)}px`);
+    e.currentTarget.style.setProperty('--my', `${y.toFixed(1)}px`);
+  };
+
+  const resetMagnetic = (e: MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty('--mx', '0px');
+    e.currentTarget.style.setProperty('--my', '0px');
+  };
+
+  const handleCardTilt = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    e.currentTarget.style.setProperty('--rx', `${(-py * 5).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty('--ry', `${(px * 5).toFixed(2)}deg`);
+  };
+
+  const resetCardTilt = (e: MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty('--rx', '0deg');
+    e.currentTarget.style.setProperty('--ry', '0deg');
+  };
+
   const toggleTheme = () => {
     const next = !dark;
     setDark(next);
+    setThemePop(false);
+    requestAnimationFrame(() => setThemePop(true));
     document.documentElement.classList.toggle('dark', next);
     try {
       localStorage.setItem('theme', next ? 'dark' : 'light');
@@ -128,7 +170,7 @@ export function App() {
               type="button"
               onClick={toggleTheme}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-[#38BDF8] hover:text-[#0284C7] dark:border-[#1F2630] dark:bg-[#12161C] dark:text-[#8B949E] dark:hover:border-[#38BDF8]/60 dark:hover:text-[#38BDF8]"
+              className={`toggle-squash inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#38BDF8] hover:text-[#0284C7] dark:border-[#1F2630] dark:bg-[#12161C] dark:text-[#8B949E] dark:hover:border-[#38BDF8]/60 dark:hover:text-[#38BDF8] ${themePop ? 'is-pop' : ''}`}
             >
               {dark ? <IconSun className="h-4 w-4" /> : <IconMoon className="h-4 w-4" />}
             </button>
@@ -136,7 +178,9 @@ export function App() {
               href={RESUME_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#0284C7]/30 bg-[#0284C7]/10 px-3 py-1.5 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#0284C7]/15 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8] dark:hover:bg-[#38BDF8]/20"
+              onMouseMove={handleMagneticMove}
+              onMouseLeave={resetMagnetic}
+              className="magnetic-btn inline-flex items-center gap-1 rounded-lg border border-[#0284C7]/30 bg-[#0284C7]/10 px-3 py-1.5 text-xs font-semibold text-[#0284C7] hover:bg-[#0284C7]/15 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8] dark:hover:bg-[#38BDF8]/20"
             >
               Resume
               <IconArrowUpRight className="h-3.5 w-3.5" />
@@ -166,7 +210,9 @@ export function App() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#projects"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:text-[#0B0D10] dark:hover:bg-[#0EA5E9]"
+              onMouseMove={handleMagneticMove}
+              onMouseLeave={resetMagnetic}
+              className="magnetic-btn inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:text-[#0B0D10] dark:hover:bg-[#0EA5E9]"
             >
               View Projects
             </a>
@@ -211,21 +257,34 @@ export function App() {
             <div
               role="tablist"
               aria-label="Filter projects by category"
-              className="inline-flex flex-wrap gap-1.5"
+              className="tab-glide-track inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-[#1F2630] dark:bg-[#12161C]"
             >
+              {pillStyle.width > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="tab-glide-indicator bg-[#0284C7] shadow-sm dark:bg-[#38BDF8]"
+                  style={{
+                    width: `${pillStyle.width}px`,
+                    transform: `translateX(${pillStyle.x}px)`,
+                  }}
+                />
+              )}
               {FILTER_TABS.map((tab) => {
                 const isActive = activeTab === tab;
                 return (
                   <button
                     key={tab}
+                    ref={(el) => {
+                      tabRefs.current[tab] = el;
+                    }}
                     role="tab"
                     type="button"
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`relative z-10 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200 active:scale-[0.96] ${
                       isActive
-                        ? 'bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-[#0B0D10]'
-                        : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-[#1F2630] dark:bg-[#12161C] dark:text-[#8B949E] dark:hover:text-[#E6EDF3]'
+                        ? 'text-white dark:text-[#0B0D10]'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-[#8B949E] dark:hover:text-[#E6EDF3]'
                     }`}
                   >
                     {tab}
@@ -236,9 +295,15 @@ export function App() {
           </div>
 
           {showFeatured && (
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
-              {visibleProjects.map((project) => (
-                <article key={project.id} className="card-surface flex flex-col p-6">
+            <div key={activeTab} className="mt-8 grid gap-5 md:grid-cols-2">
+              {visibleProjects.map((project, idx) => (
+                <article
+                  key={project.id}
+                  onMouseMove={handleCardTilt}
+                  onMouseLeave={resetCardTilt}
+                  style={{ animationDelay: `${Math.min(idx * 45, 220)}ms` }}
+                  className="card-surface card-handoff flex flex-col p-6"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-lg font-semibold text-slate-900 dark:text-[#E6EDF3]">
                       {project.title}
